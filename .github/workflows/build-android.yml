@@ -13,7 +13,7 @@ jobs:
   build:
     name: Build Flutter Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
       - name: Checkout source
@@ -32,21 +32,22 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Show tool versions
-        run: |
-          flutter --version
-          java -version
-
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APK with Gradle
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Locate APK
+        run: |
+          find android/app/build/outputs -type f -name "*.apk" -print
+          test -n "$(find android/app/build/outputs -type f -name "*.apk" -print -quit)"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: huangguo-vip-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
